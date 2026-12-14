@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src https://vqtmtqzdpvbndgtxbadi.supabase.co; base-uri 'none'; form-action 'none'">
+<title>DMZ Residences</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.45 system-ui,sans-serif;color:#10182b;background:#fff}
+header{background:#001739;text-align:center;padding:14px 16px;position:relative}
+header img{width:100%;max-width:300px;height:auto}
+#langue{position:absolute;right:10px;top:10px;background:none;color:#fff;border:1px solid #fff;border-radius:20px;padding:6px 12px;font-size:15px}
+main{max-width:480px;margin:0 auto;padding:20px}
+h1{font-size:21px;margin:0 0 14px}
+label{display:block;margin:0 0 12px;font-size:15px}
+input,select{display:block;width:100%;margin-top:4px;padding:14px;font-size:17px;border:1px solid #9aa3b8;border-radius:8px;background:#fff;color:inherit}
+button.gros{display:block;width:100%;padding:18px;margin-bottom:14px;font-size:19px;border:0;border-radius:40px;background:#14284b;color:#fff}
+button.lien{background:none;border:0;color:#14284b;text-decoration:underline;font-size:16px;padding:8px 0}
+.consent{display:flex;gap:10px;align-items:flex-start;margin:6px 0 16px}
+.consent input{width:24px;height:24px;flex:none;margin:0}
+.piege{position:absolute;left:-9999px}
+#erreur{color:#a40000;font-weight:600}
+#code{font-size:34px;font-weight:700;letter-spacing:4px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><img src="logo.png" alt="DMZ Residences"><button id="langue" type="button">EN</button></header>
+<main>
+<section id="choix">
+  <h1 data-t="bienvenue"></h1>
+  <button class="gros" type="button" data-type="sejour" data-t="sejour"></button>
+  <button class="gros" type="button" data-type="visite" data-t="visite"></button>
+</section>
+<form id="formulaire" hidden autocomplete="on">
+  <button class="lien" type="button" id="retour" data-t="retour"></button>
+  <h1 id="titre"></h1>
+  <div id="champs"></div>
+  <label class="piege" aria-hidden="true">Site<input name="site" tabindex="-1" autocomplete="off"></label>
+  <label class="consent"><input type="checkbox" id="consent" required><span id="texteConsent"></span></label>
+  <p id="erreur" role="alert"></p>
+  <button class="gros" id="envoyer" data-t="envoyer"></button>
+</form>
+<section id="merci" hidden>
+  <h1 data-t="merci"></h1>
+  <p data-t="presentez"></p>
+  <p id="code"></p>
+  <button class="lien" type="button" id="autre" data-t="nouvelle"></button>
+</section>
+</main>
+<script>
+const URL_SERVEUR = 'https://vqtmtqzdpvbndgtxbadi.supabase.co';
+const CLE_PUBLIQUE = 'sb_publishable_9zdRoMWigr83C7vl1eaKKg_2_CylLtz';
+const T = {
+ bienvenue:['Bienvenue. Que souhaitez-vous faire ?','Welcome. What would you like to do?'],
+ sejour:['Je viens séjourner','I am staying'], visite:['Je rends visite','I am visiting'],
+ retour:['Retour','Back'], envoyer:['Envoyer','Send'], envoi:['Envoi en cours…','Sending…'],
+ merci:['Merci, votre fiche est envoyée','Thank you, your form was sent'],
+ presentez:['Présentez ce code et votre pièce d’identité à la réception.','Show this code and your ID at reception.'],
+ nouvelle:['Remplir une autre fiche','Fill in another form'],
+ nom:['Nom','Last name'], prenoms:['Prénoms','First names'], nom_complet:['Nom et prénoms','Full name'],
+ nationalite:['Nationalité','Nationality'], telephone:['Téléphone','Phone'],
+ type_piece:['Type de pièce','ID type'], numero_piece:['Numéro de la pièce','ID number'],
+ cni:['Carte nationale d’identité','National ID card'], passeport:['Passeport','Passport'],
+ permis:['Permis de conduire','Driving licence'], carte_sejour:['Carte de séjour','Residence permit'],
+ carte_consulaire:['Carte consulaire','Consular card'],
+ date_arrivee:['Date d’arrivée','Arrival date'], heure_arrivee:['Heure d’arrivée (facultatif)','Arrival time (optional)'],
+ date_depart:['Date de départ','Departure date'],
+ date_naissance:['Date de naissance (facultatif)','Date of birth (optional)'],
+ lieu_naissance:['Lieu de naissance (facultatif)','Place of birth (optional)'],
+ profession:['Profession (facultatif)','Occupation (optional)'], domicile:['Domicile (facultatif)','Home address (optional)'],
+ provenance:['Vous venez de (facultatif)','Coming from (optional)'], destination:['Vous allez à (facultatif)','Going to (optional)'],
+ personne_visitee:['Personne visitée','Person visited'], motif:['Motif','Reason'],
+ famille:['Famille ou ami','Family or friend'], travail:['Travail','Business'], livraison:['Livraison','Delivery'],
+ entretien:['Entretien','Maintenance'], autre:['Autre','Other'],
+ consent_sejour:['J’accepte que DMZ Residences enregistre ces données pour mon séjour et les obligations de police (loi n° 2013-450). La demande est effacée sous 7 jours ; le registre du séjour est conservé 1 an. Je peux demander l’accès, la correction ou la suppression de mes données.','I agree that DMZ Residences records this data for my stay and police requirements (Law 2013-450). This request is erased within 7 days; the stay register is kept 1 year. I may ask to access, correct or delete my data.'],
+ consent_visite:['J’accepte l’enregistrement de mon nom et de mon téléphone pour la sécurité (conservation 1 an, loi n° 2013-450).','I agree to have my name and phone recorded for security (kept 1 year, Law 2013-450).'],
+ e_telephone:['Numéro de téléphone incorrect.','Invalid phone number.'],
+ e_dates:['Le départ doit être après l’arrivée.','Departure must be after arrival.'],
+ e_trop:['Trop de demandes. Adressez-vous à la réception.','Too many requests. Please see reception.'],
+ e_reseau:['Envoi impossible. Vérifiez votre connexion ou voyez la réception.','Could not send. Check your connection or see reception.']
+};
+const CHAMPS = {
+ sejour:['nom','prenoms','nationalite','telephone','type_piece','numero_piece','date_arrivee','heure_arrivee','date_depart','date_naissance','lieu_naissance','profession','domicile','provenance','destination'],
+ visite:['nom','telephone','personne_visitee','motif']
+};
+const FACULTATIFS = ['heure_arrivee','date_naissance','lieu_naissance','profession','domicile','provenance','destination'];
+const LISTES = {type_piece:['cni','passeport','permis','carte_sejour','carte_consulaire'], motif:['famille','travail','livraison','entretien','autre']};
+let l = (navigator.language||'fr').startsWith('en') ? 1 : 0, type = null;
+const $ = s => document.querySelector(s);
+const t = k => T[k][l];
+const aujourdhui = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+
+function traduire(){
+  document.documentElement.lang = l ? 'en' : 'fr';
+  $('#langue').textContent = l ? 'FR' : 'EN';
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
+  if (!type) return;
+  $('#titre').textContent = t(type);
+  $('#texteConsent').textContent = t('consent_'+type);
+  document.querySelectorAll('[data-l]').forEach(e => e.textContent = t(e.dataset.l));
+}
+function construire(){
+  const zone = $('#champs'); zone.textContent = '';
+  for (const k of CHAMPS[type]) {
+    const label = document.createElement('label');
+    const nom = document.createElement('span');
+    nom.dataset.l = (type === 'visite' && k === 'nom') ? 'nom_complet' : k;
+    const c = document.createElement(LISTES[k] ? 'select' : 'input');
+    c.name = k;
+    if (LISTES[k]) for (const v of LISTES[k]) { const o = new Option('', v); o.dataset.l = v; c.add(o); }
+    else {
+      c.type = k === 'telephone' ? 'tel' : k === 'heure_arrivee' ? 'time' : k.startsWith('date_') ? 'date' : 'text';
+      c.maxLength = 100;
+      if (k === 'date_arrivee') { c.min = aujourdhui(); c.value = aujourdhui(); }
+      if (k === 'date_depart') c.min = aujourdhui();
+    }
+    c.required = !FACULTATIFS.includes(k);
+    label.append(nom, c); zone.append(label);
+  }
+}
+function montrer(id){ for (const s of ['choix','formulaire','merci']) $('#'+s).hidden = s !== id; scrollTo(0,0); }
+function accueil(){ type = null; $('#formulaire').reset(); $('#champs').textContent = ''; $('#erreur').textContent = ''; $('#code').textContent = ''; montrer('choix'); }
+
+$('#langue').onclick = () => { l = 1 - l; traduire(); };
+document.querySelectorAll('[data-type]').forEach(b => b.onclick = () => { type = b.dataset.type; construire(); traduire(); montrer('formulaire'); });
+$('#retour').onclick = $('#autre').onclick = accueil;
+$('#formulaire').onsubmit = async e => {
+  e.preventDefault();
+  const f = new FormData(e.target), donnees = {}, erreur = $('#erreur');
+  erreur.textContent = '';
+  if (f.get('site')) return;
+  for (const k of CHAMPS[type]) donnees[k] = (f.get(k) || '').trim();
+  if (!/^\d{8,15}$/.test(donnees.telephone.replace(/[\s.\-+()]/g,''))) return erreur.textContent = t('e_telephone');
+  if (type === 'sejour' && donnees.date_depart <= donnees.date_arrivee) return erreur.textContent = t('e_dates');
+  const bouton = $('#envoyer'); bouton.disabled = true; bouton.textContent = t('envoi');
+  try {
+    const r = await fetch(URL_SERVEUR + '/rest/v1/rpc/deposer_demande', {
+      method:'POST', headers:{apikey:CLE_PUBLIQUE, 'Content-Type':'application/json'},
+      body: JSON.stringify({p_type:type, p_donnees:donnees, p_langue:l ? 'en':'fr', p_consentement:$('#consent').checked})
+    });
+    const reponse = await r.json();
+    if (!r.ok) throw new Error(reponse.message);
+    e.target.reset(); $('#champs').textContent = '';
+    $('#code').textContent = reponse; montrer('merci');
+  } catch (x) {
+    erreur.textContent = t(x.message === 'TROP_DE_DEMANDES' ? 'e_trop' : 'e_reseau');
+  } finally { bouton.disabled = false; bouton.textContent = t('envoyer'); }
+};
+traduire();
+</script>
+</body>
+</html>
